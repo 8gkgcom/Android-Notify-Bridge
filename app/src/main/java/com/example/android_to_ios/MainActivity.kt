@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
-import android.provider.MediaStore
 import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -25,7 +24,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -63,7 +61,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -71,8 +68,6 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import coil.compose.AsyncImage
-import coil.request.ImageRequest
 import com.example.android_to_ios.ui.theme.Android_to_iosTheme
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -228,8 +223,6 @@ private fun BridgeScreen(
     BackHandler(enabled = section != ScreenSection.SETTINGS) {
         section = ScreenSection.SETTINGS
     }
-
-    val usesDefaultAppToken = appTokenMode == AppSettings.APP_TOKEN_MODE_DEFAULT
 
     Box(
         modifier = Modifier
@@ -464,19 +457,6 @@ private fun BridgeScreen(
                         }
                     }
 
-                    if (usesDefaultAppToken) {
-                        FollowEntryCard(onOpenLink = { openUrl(context, WXPUSHER_FOLLOW_URL) })
-                        QrEntryCard(
-                            onSaveImage = {
-                                saveQrImage(
-                                    context = context,
-                                    imageUrl = WXPUSHER_QR_URL,
-                                    onResult = { statusText = it }
-                                )
-                            }
-                        )
-                    }
-
                     Text(
                         text = statusText,
                         style = MaterialTheme.typography.bodySmall,
@@ -515,14 +495,6 @@ private fun BridgeScreen(
                         statusText = "已恢复测试 App Token"
                     },
                     onOpenOfficialSite = { openUrl(context, WXPUSHER_HOME_URL) },
-                    onOpenFollowLink = { openUrl(context, WXPUSHER_FOLLOW_URL) },
-                    onSaveQrImage = {
-                        saveQrImage(
-                            context = context,
-                            imageUrl = WXPUSHER_QR_URL,
-                            onResult = { statusText = it }
-                        )
-                    },
                     onSave = { saveSettings() },
                     onBack = { section = ScreenSection.SETTINGS }
                 )
@@ -534,10 +506,6 @@ private fun BridgeScreen(
     }
 }
 
-private const val WXPUSHER_QR_URL =
-    ""
-private const val WXPUSHER_FOLLOW_URL =
-    ""
 private const val WXPUSHER_HOME_URL = "https://wxpusher.zjiecode.com/"
 
 private fun buildSummaryTemplate(summaryStyle: Int): String {
@@ -631,8 +599,6 @@ private fun AppTokenScreen(
     onCustomAppTokenChange: (String) -> Unit,
     onResetToken: () -> Unit,
     onOpenOfficialSite: () -> Unit,
-    onOpenFollowLink: () -> Unit,
-    onSaveQrImage: () -> Unit,
     onSave: () -> Unit,
     onBack: () -> Unit
 ) {
@@ -667,17 +633,8 @@ private fun AppTokenScreen(
                     )
                 }
                 Text(
-                    text = "选择 WxPusher 发送凭证来源。默认 token 用于快速测试，正式使用建议到 WxPusher 官网创建自己的应用。",
+                    text = "选择 WxPusher 发送凭证来源。默认模式只用于本地测试，正式使用建议切换为自定义 appToken，并填写你自己的 UID。",
                     style = MaterialTheme.typography.bodyMedium
-                )
-                Text(
-                    text = if (appTokenMode == AppSettings.APP_TOKEN_MODE_DEFAULT) {
-                        "当前是默认测试应用，用户需要先通过下面的二维码或链接关注应用。"
-                    } else {
-                        "官网标准接入流程：创建应用获取 appToken，用户关注应用后取得 UID，再用 appToken + UID 发送消息。"
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Box {
                     OutlinedButton(
@@ -721,13 +678,9 @@ private fun AppTokenScreen(
                     )
                 } else {
                     Text(
-                        text = "当前使用内置测试 token。下面会显示这个测试应用对应的关注入口。",
+                        text = "当前使用默认模式。可以直接保存，或者切换到自定义模式后填写自己的 appToken。",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    DefaultTokenBindingGuideContent(
-                        onOpenFollowLink = onOpenFollowLink,
-                        onSaveQrImage = onSaveQrImage
                     )
                 }
                 Row(
@@ -754,75 +707,6 @@ private fun AppTokenScreen(
         }
     }
 }
-
-@Composable
-private fun DefaultTokenBindingGuideContent(
-    onOpenFollowLink: () -> Unit,
-    onSaveQrImage: () -> Unit
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        HorizontalDivider()
-        Text(
-            text = "默认应用绑定说明",
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.SemiBold
-        )
-        Text(
-            text = "需要用户先关注这个测试应用，应用才能把消息推送给对应 UID。",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Text(
-            text = "动态二维码",
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.SemiBold
-        )
-        Text(
-            text = "二维码链接固定，但图片内容会动态变化；打印或截图一段时间后会过期，建议保存最新图片。",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        QrPreview(onSaveImage = onSaveQrImage)
-        HorizontalDivider()
-        Text(
-            text = "链接关注",
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.SemiBold
-        )
-        Text(
-            text = "也可以打开永久有效的关注链接，转发给用户完成关注。",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Button(onClick = onOpenFollowLink, modifier = Modifier.fillMaxWidth()) {
-            Icon(Icons.Default.Link, contentDescription = null)
-            Spacer(modifier = Modifier.size(8.dp))
-            Text("打开关注链接")
-        }
-    }
-}
-
-@Composable
-private fun QrPreview(onSaveImage: () -> Unit) {
-    val context = LocalContext.current
-    AsyncImage(
-        model = ImageRequest.Builder(context)
-            .data(WXPUSHER_QR_URL)
-            .crossfade(true)
-            .build(),
-        contentDescription = "WxPusher 动态二维码",
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(240.dp),
-        contentScale = ContentScale.Fit
-    )
-    Button(onClick = onSaveImage, modifier = Modifier.fillMaxWidth()) {
-        Icon(Icons.Default.Save, contentDescription = null)
-        Spacer(modifier = Modifier.size(8.dp))
-        Text("保存二维码图片")
-    }
-}
-
 @Composable
 private fun MessageFormatCard(
     summaryStyle: Int,
@@ -1129,132 +1013,10 @@ private fun RecordsScreen(
     }
 }
 
-@Composable
-private fun QrEntryCard(onSaveImage: () -> Unit) {
-    val context = LocalContext.current
-    Card(
-        shape = RoundedCornerShape(8.dp),
-        colors = glassCardColors()
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Text(
-                text = "关注二维码",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold
-            )
-            Text(
-                text = "需要用户通过下面的方式关注你的应用，你才可以给他发消息。这个二维码是动态的，截图和打印一段时间后会过期。",
-                style = MaterialTheme.typography.bodyMedium
-            )
-            AsyncImage(
-                model = ImageRequest.Builder(context)
-                    .data(WXPUSHER_QR_URL)
-                    .crossfade(true)
-                    .build(),
-                contentDescription = "WxPusher 动态二维码",
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(260.dp),
-                contentScale = ContentScale.Fit
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Button(onClick = onSaveImage) {
-                    Icon(Icons.Default.Save, contentDescription = null)
-                    Spacer(modifier = Modifier.size(8.dp))
-                    Text("保存二维码图片")
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun FollowEntryCard(onOpenLink: () -> Unit) {
-    Card(
-        shape = RoundedCornerShape(8.dp),
-        colors = glassCardColors()
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Text(
-                text = "链接关注",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold
-            )
-            Text(
-                text = "你也可以直接转发下面这个永久有效的链接给用户。用户点开后可以查看应用介绍并直接关注应用；如果用户没关注 WxPusher，会先引导他关注官方微信。",
-                style = MaterialTheme.typography.bodyMedium
-            )
-            SelectionContainer {
-                Text(
-                    text = WXPUSHER_FOLLOW_URL,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Button(onClick = onOpenLink) {
-                    Icon(Icons.Default.Link, contentDescription = null)
-                    Spacer(modifier = Modifier.size(8.dp))
-                    Text("打开链接")
-                }
-            }
-        }
-    }
-}
-
 private fun openUrl(context: Context, url: String) {
     runCatching {
         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
     }
-}
-
-private fun saveQrImage(
-    context: Context,
-    imageUrl: String,
-    onResult: (String) -> Unit
-) {
-    Thread {
-        val result = runCatching {
-            val fileName = "wxpusher_qr_${System.currentTimeMillis()}.jpg"
-            val values = android.content.ContentValues().apply {
-                put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
-                put(MediaStore.MediaColumns.MIME_TYPE, "image/jpeg")
-                put(
-                    MediaStore.MediaColumns.RELATIVE_PATH,
-                    "${android.os.Environment.DIRECTORY_PICTURES}/AndroidNotifyBridge"
-                )
-                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
-                    put(MediaStore.MediaColumns.IS_PENDING, 1)
-                }
-            }
-            val uri = context.contentResolver.insert(
-                MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
-                values
-            ) ?: error("无法创建图片保存位置")
-            context.contentResolver.openOutputStream(uri)?.use { output ->
-                URL(imageUrl).openStream().use { input ->
-                    input.copyTo(output)
-                }
-            } ?: error("无法写入图片文件")
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
-                val completeValues = android.content.ContentValues().apply {
-                    put(MediaStore.MediaColumns.IS_PENDING, 0)
-                }
-                context.contentResolver.update(uri, completeValues, null, null)
-            }
-            "二维码已保存到相册"
-        }.getOrElse { "保存失败：${it.message}" }
-        (context as? ComponentActivity)?.runOnUiThread {
-            onResult(result)
-            Toast.makeText(context, result, Toast.LENGTH_SHORT).show()
-        }
-    }.start()
 }
 
 @Composable
