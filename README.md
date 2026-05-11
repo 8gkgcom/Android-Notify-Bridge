@@ -2,7 +2,7 @@
 
 这个 Android App 通过 `NotificationListenerService` 读取本机通知，并调用 WxPusher 发送接口转发给指定 UID。
 
-主要用途是给“双机党”把 Android 设备上的通知转发到 iPhone / iPad 等 Apple 设备上。接收端只需要能收到 WxPusher 的微信推送，不需要额外安装 iOS 客户端。
+主要用途是给“双机党”把 Android 设备上的通知转发到 iPhone / iPad / Android 等其他设备上。接收端需要安装 iOS WxPusher客户端或者绑定微信 ClawBot。
 
 如果你需要把 iOS 设备通知转发到 Android，推荐参考 [CatConnect](https://github.com/kmod-midori/CatConnect)。
 
