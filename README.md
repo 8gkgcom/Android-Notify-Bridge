@@ -42,13 +42,6 @@ const val DEFAULT_UID = "UID_xxx"
 - `DEFAULT_UID`：接收消息用户的 UID，格式通常是 `UID_...`。
 - 不想把凭证写进源码时，可以保持为空，安装后在 App 的设置页手动填写。
 
-如果要显示默认测试应用的关注二维码或关注链接，还需要修改：
-
-```kotlin
-// app/src/main/java/com/example/android_to_ios/MainActivity.kt
-private const val WXPUSHER_QR_URL = "https://wxpusher.zjiecode.com/api/qrcode/xxx.jpg"
-private const val WXPUSHER_FOLLOW_URL = "https://wxpusher.zjiecode.com/wxuser/?type=1&id=xxx#/follow"
-```
 
 这些值会绑定到你的 WxPusher 应用，公开发布前请确认没有填入私人账号的真实值。
 
