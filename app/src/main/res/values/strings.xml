@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">安卓通知转发</string>
+    <string name="notification_listener_label">安卓通知转发</string>
+</resources>
